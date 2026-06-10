@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk Speech Builder with Slide Viewer</title>
+<style>
+:root { --bg:#f6f7fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#d1d5db; --accent:#2563eb; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--ink); }
+header { padding:24px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+h1 { margin:0 0 6px 0; font-size:28px; }
+header p { margin:0; color:var(--muted); }
+main { max-width:980px; margin:24px auto 120px 28px; padding:0 18px; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+button { border:0; border-radius:10px; padding:10px 14px; background:var(--accent); color:#fff; cursor:pointer; font-weight:700; font-size:14px; }
+button.secondary { background:#374151; }
+button.light { background:#e5e7eb; color:#111827; }
+button.danger { background:#dc2626; }
+button:active { transform:translateY(1px); }
+.slideBox { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin:16px 0; box-shadow:0 6px 20px rgba(0,0,0,.04); }
+.openingBox { border-left:6px solid #111827; }
+.slideHead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+.slideTitle { font-size:18px; font-weight:800; }
+textarea { width:100%; min-height:160px; resize:vertical; padding:12px; border:1px solid var(--line); border-radius:12px; font-size:15px; line-height:1.45; font-family:Arial,Helvetica,sans-serif; }
+.boxButtons { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#published { margin-top:30px; }
+.publishedItem { background:#fff; border-left:6px solid var(--accent); padding:16px; margin:14px 0; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,.04); white-space:pre-wrap; }
+.publishedItem h3 { margin:0 0 8px 0; }
+#viewer { position:fixed; right:22px; bottom:22px; width:440px; height:360px; min-width:300px; min-height:230px; max-width:95vw; max-height:90vh; resize:both; background:#fff; border:1px solid #9ca3af; border-radius:16px; box-shadow:0 16px 50px rgba(0,0,0,.25); z-index:10; overflow:hidden; display:flex; flex-direction:column; }
+#viewerHeader { background:#111827; color:#fff; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:move; user-select:none; }
+#viewerHint { font-size:12px; color:#d1d5db; }
+#hideViewerBtn,#showViewerBtn { font-size:12px; padding:6px 9px; border-radius:8px; background:#e5e7eb; color:#111827; white-space:nowrap; }
+#showViewerBtn { position:fixed; right:22px; bottom:22px; z-index:11; display:none; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+#viewerControls { padding:8px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+#viewerControls button { font-size:12px; padding:7px 9px; border-radius:8px; }
+#slideCounter { color:var(--muted); font-size:13px; padding:0 4px; }
+#dropZone { flex:1; margin:8px; border:2px dashed #9ca3af; border-radius:12px; display:flex; align-items:center; justify-content:center; text-align:center; color:#6b7280; padding:16px; overflow:hidden; }
+#dropZone.dragover { border-color:var(--accent); background:#eff6ff; }
+#slideFrame,#slideImage { width:100%; height:100%; border:0; display:none; object-fit:contain; }
+.smallNote { color:var(--muted); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Talk Speech</h1>
+  <p>Edit each box directly. Use “Add slide” to manually create more boxes. Drag a PDF or slide images into the floating slide viewer. Once ready, you can publish the speech and save it as a pdf. </p>
+</header>
+<main>
+  <div class="toolbar">
+    <button id="addSlideBtn" type="button">Add slide</button>
+    <button id="publishAllBtn" type="button" class="secondary">Submit all</button>
+    <button id="clearPublishedBtn" type="button" class="light">Clear published text</button>
+    <button id="savePublishedPdfBtn" type="button" class="secondary">Save published speech as PDF</button>
+  </div>
+  <div id="slides">
+    <section class="slideBox openingBox" data-opening-box="true">
+      <div class="slideHead"><div class="slideTitle">Title page / Opening</div></div>
+      <textarea placeholder="Write your opening speech here..."> Hello world.</textarea>
+      <div class="boxButtons">
+        <button type="button" class="submitBtn">Submit opening</button>
+        <button type="button" class="light clearBoxBtn">Clear box</button>
+      </div>
+    </section>
+    
+<section class="slideBox" data-slide-box="1" data-slide-num="1">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-1</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">“I want to start with the big picture.</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+<section class="slideBox" data-slide-box="2" data-slide-num="2">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-2</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">“Lets move on..</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+<section class="slideBox" data-slide-box="3" data-slide-num="3">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-3</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">“We want to do that.</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+<section class="slideBox" data-slide-box="4" data-slide-num="4">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-4</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">Good next.</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+<section class="slideBox" data-slide-box="5" data-slide-num="5">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-5</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">Another box.</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+<section class="slideBox" data-slide-box="6" data-slide-num="6">
+  <div class="slideHead">
+    <div class="slideTitle">Slide-6</div>
+    <button type="button" class="danger removeBtn">Remove</button>
+  </div>
+  <textarea placeholder="Write your speech here...">Thank you very much.</textarea>
+  <div class="boxButtons">
+    <button type="button" class="submitBtn">Submit this slide</button>
+    <button type="button" class="light clearBoxBtn">Clear box</button>
+  </div>
+</section>
+  </div>
+  <section id="published">
+    <h2>Published speech</h2>
+    <div id="publishedContent"></div>
+  </section>
+</main>
+<div id="viewer">
+  <div id="viewerHeader">
+    <div><strong>Floating slide viewer</strong><br><span id="viewerHint">drag header to move · corner to resize</span></div>
+    <button id="hideViewerBtn" type="button">Hide</button>
+  </div>
+  <div id="viewerControls">
+    <button id="prevSlideBtn" type="button" class="light">← Previous</button>
+    <button id="nextSlideBtn" type="button" class="light">Next →</button>
+    <span id="slideCounter">No file</span>
+  </div>
+  <div id="dropZone">
+    <div id="dropText">Drop a PDF or image slides here<br><span class="smallNote">For PowerPoint, export to PDF first.</span></div>
+    <iframe id="slideFrame"></iframe>
+    <img id="slideImage" alt="Current slide">
+  </div>
+</div>
+<button id="showViewerBtn" type="button">Show slides</button>
+<script>
+(function(){
+'use strict';
+var loadedSlides=[];
+var currentLoadedIndex=0;
+var currentPdfPage=1;
+function byId(id){ return document.getElementById(id); }
+function nextSlideNumber(){
+  var used={};
+  document.querySelectorAll('[data-slide-num]').forEach(function(box){
+    var n=parseInt(box.getAttribute('data-slide-num')||'0',10);
+    if(n>0) used[n]=true;
+  });
+  var candidate=1;
+  while(used[candidate]) candidate++;
+  return candidate;
+}
+function createSlideBox(n, text){
+  var box=document.createElement('section');
+  box.className='slideBox';
+  box.setAttribute('data-slide-box', String(n));
+  box.setAttribute('data-slide-num', String(n));
+  box.innerHTML='<div class="slideHead"><div class="slideTitle">Slide-'+n+'</div><button type="button" class="danger removeBtn">Remove</button></div><textarea placeholder="Write your speech here..."></textarea><div class="boxButtons"><button type="button" class="submitBtn">Submit this slide</button><button type="button" class="light clearBoxBtn">Clear box</button></div>';
+  box.querySelector('textarea').value=text||'';
+  byId('slides').appendChild(box);
+  bindBox(box);
+  box.querySelector('textarea').focus();
+}
+function publishOne(title, text){
+  var cleaned=String(text||'').trim();
+  if(!cleaned){ alert('This box is empty.'); return; }
+  var item=document.createElement('article');
+  item.className='publishedItem';
+  var h=document.createElement('h3'); h.textContent=title;
+  var p=document.createElement('div'); p.textContent=cleaned;
+  item.appendChild(h); item.appendChild(p);
+  byId('publishedContent').appendChild(item);
+}
+function bindBox(box){
+  var submit=box.querySelector('.submitBtn');
+  var clear=box.querySelector('.clearBoxBtn');
+  var remove=box.querySelector('.removeBtn');
+  if(submit) submit.addEventListener('click', function(){ publishOne(box.querySelector('.slideTitle').textContent, box.querySelector('textarea').value); });
+  if(clear) clear.addEventListener('click', function(){ var t=box.querySelector('textarea'); t.value=''; t.focus(); });
+  if(remove) remove.addEventListener('click', function(){ box.remove(); });
+}
+function publishAll(){
+  var count=0;
+  document.querySelectorAll('.slideBox').forEach(function(box){
+    var text=box.querySelector('textarea').value;
+    if(String(text||'').trim()){ publishOne(box.querySelector('.slideTitle').textContent, text); count++; }
+  });
+  if(count===0) alert('No speech text to submit yet.');
+}
+function savePublishedAsPdf(){
+  var published=byId('publishedContent');
+  if(!published.textContent.trim()){ alert('No published speech to save yet. Submit at least one box first.'); return; }
+  var w=window.open('', '_blank');
+  if(!w){ alert('Popup blocked. Please allow popups, then try again.'); return; }
+  var doc='<!doctype html><html><head><meta charset="utf-8"><title>Published Speech</title><style>body{font-family:Arial,Helvetica,sans-serif;line-height:1.5;margin:32px;color:#111827;}h1{font-size:24px;margin:0 0 18px;}article{page-break-inside:avoid;border-left:5px solid #2563eb;padding:12px 0 12px 14px;margin:0 0 18px;}h3{margin:0 0 8px;font-size:17px;}div{white-space:pre-wrap;font-size:13px;}</style></head><body><h1>Published Speech</h1>'+published.innerHTML+'<script>window.onload=function(){window.print();};<\/script></body></html>';
+  w.document.open(); w.document.write(doc); w.document.close();
+}
+function updateViewer(){
+  var dropText=byId('dropText'), frame=byId('slideFrame'), img=byId('slideImage'), counter=byId('slideCounter');
+  frame.style.display='none'; img.style.display='none'; dropText.style.display='none';
+  if(loadedSlides.length===0){ dropText.style.display='block'; counter.textContent='No file'; return; }
+  var item=loadedSlides[currentLoadedIndex];
+  if(item.type==='pdf'){ frame.src=item.url+'#page='+currentPdfPage; frame.style.display='block'; counter.textContent='PDF page '+currentPdfPage; }
+  else { img.src=item.url; img.style.display='block'; counter.textContent=(currentLoadedIndex+1)+' / '+loadedSlides.length; }
+}
+function loadFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]); if(files.length===0) return;
+  loadedSlides=[]; currentLoadedIndex=0; currentPdfPage=1;
+  var firstPdf=null;
+  files.forEach(function(f){ if(!firstPdf && (f.type==='application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) firstPdf=f; });
+  if(firstPdf) loadedSlides.push({type:'pdf', name:firstPdf.name, url:URL.createObjectURL(firstPdf)});
+  else files.forEach(function(f){ if(f.type.indexOf('image/')===0) loadedSlides.push({type:'image', name:f.name, url:URL.createObjectURL(f)}); });
+  if(loadedSlides.length===0){ alert('Please drop a PDF or image files. For PowerPoint, export to PDF first.'); return; }
+  updateViewer();
+}
+function nextLoadedSlide(){ if(loadedSlides.length===0)return; if(loadedSlides[0].type==='pdf')currentPdfPage++; else currentLoadedIndex=(currentLoadedIndex+1)%loadedSlides.length; updateViewer(); }
+function prevLoadedSlide(){ if(loadedSlides.length===0)return; if(loadedSlides[0].type==='pdf')currentPdfPage=Math.max(1,currentPdfPage-1); else currentLoadedIndex=(currentLoadedIndex-1+loadedSlides.length)%loadedSlides.length; updateViewer(); }
+function setUpDrop(){
+  var zone=byId('dropZone');
+  zone.addEventListener('dragover', function(e){ e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', function(){ zone.classList.remove('dragover'); });
+  zone.addEventListener('drop', function(e){ e.preventDefault(); zone.classList.remove('dragover'); loadFiles(e.dataTransfer.files); });
+}
+function setUpViewerDrag(){
+  var viewer=byId('viewer'), header=byId('viewerHeader'), dragging=false, offsetX=0, offsetY=0;
+  header.addEventListener('mousedown', function(e){ if(e.target.tagName==='BUTTON') return; dragging=true; var r=viewer.getBoundingClientRect(); offsetX=e.clientX-r.left; offsetY=e.clientY-r.top; document.body.style.userSelect='none'; });
+  document.addEventListener('mousemove', function(e){ if(!dragging)return; viewer.style.left=(e.clientX-offsetX)+'px'; viewer.style.top=(e.clientY-offsetY)+'px'; viewer.style.right='auto'; viewer.style.bottom='auto'; });
+  document.addEventListener('mouseup', function(){ dragging=false; document.body.style.userSelect=''; });
+}
+function init(){
+  document.querySelectorAll('.slideBox').forEach(bindBox);
+  byId('addSlideBtn').addEventListener('click', function(){ createSlideBox(nextSlideNumber(), ''); });
+  byId('publishAllBtn').addEventListener('click', publishAll);
+  byId('clearPublishedBtn').addEventListener('click', function(){ byId('publishedContent').innerHTML=''; });
+  byId('savePublishedPdfBtn').addEventListener('click', savePublishedAsPdf);
+  byId('prevSlideBtn').addEventListener('click', prevLoadedSlide);
+  byId('nextSlideBtn').addEventListener('click', nextLoadedSlide);
+  byId('hideViewerBtn').addEventListener('click', function(){ byId('viewer').style.display='none'; byId('showViewerBtn').style.display='block'; });
+  byId('showViewerBtn').addEventListener('click', function(){ byId('viewer').style.display='flex'; byId('showViewerBtn').style.display='none'; });
+  setUpDrop(); setUpViewerDrag(); updateViewer();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
